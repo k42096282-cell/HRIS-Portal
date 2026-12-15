@@ -1,0 +1,21 @@
+<template>
+  <Toast />
+  <router-view />
+  <!-- Floating AI Employee Assistant (shown for logged-in non-super-admin) -->
+  <FloatingAiBot v-if="authStore.isAuthenticated && !authStore.isSuperAdmin" />
+</template>
+
+<script setup>
+import { onMounted } from 'vue'
+import Toast from 'primevue/toast'
+import { useAppStore } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
+import FloatingAiBot from '@/components/FloatingAiBot.vue'
+
+const appStore = useAppStore()
+const authStore = useAuthStore()
+
+onMounted(() => {
+  appStore.initLocale()
+})
+</script>

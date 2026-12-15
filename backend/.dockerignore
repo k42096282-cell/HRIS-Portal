@@ -1,0 +1,18 @@
+# Exclude heavy/unnecessary files from Docker build context
+vendor/
+node_modules/
+database_data/
+.env
+.env.*
+storage/logs/
+storage/framework/cache/
+storage/framework/sessions/
+storage/framework/views/
+bootstrap/cache/
+.git/
+.gitignore
+*.log
+*.md
+tests/
+phpunit.xml
+generate_*.php

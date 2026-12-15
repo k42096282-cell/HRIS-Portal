@@ -1,0 +1,12 @@
+# Exclude from frontend Docker build context
+node_modules/
+dist/
+.git/
+.gitignore
+*.md
+fix*.cjs
+mass_patch.cjs
+generate_views.cjs
+patch.js
+update_locales.js
+.vscode/

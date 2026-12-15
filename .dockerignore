@@ -1,0 +1,20 @@
+# Secrets — NEVER commit these
+.env.docker.local
+.env.production
+backend/.env
+database_data/
+
+# Node
+frontend/node_modules/
+
+# Laravel runtime
+backend/vendor/
+backend/storage/logs/*.log
+backend/bootstrap/cache/*.php
+
+# Docker build artifacts
+frontend/dist/
+
+# OS
+.DS_Store
+Thumbs.db
