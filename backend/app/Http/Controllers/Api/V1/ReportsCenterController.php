@@ -20,8 +20,13 @@ class ReportsCenterController extends Controller
     /**
      * Get summary metrics for the reporting hub
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        $user = $request->user();
+        if ($user && method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin()) {
+            return response()->json(['error' => 'التقارير غير متاحة لحساب السوبر أدمن مبدئياً.'], 403);
+        }
+
         return response()->json([
             'modules' => [
                 ['key' => 'users', 'name_ar' => 'تقرير الموظفين والكوادر', 'name_en' => 'Staff Directory & Demographics'],
@@ -52,6 +57,12 @@ class ReportsCenterController extends Controller
         }
 
         $isSuperAdmin = method_exists($user, 'isSuperAdmin') ? $user->isSuperAdmin() : false;
+        if ($isSuperAdmin) {
+            return response()->json([
+                'error' => 'غير مصرح لحساب السوبر أدمن بالاطلاع على أو تنزيل التقارير مبدئياً.',
+                'module' => $module
+            ], 403);
+        }
         $isHrAdmin = method_exists($user, 'isHrAdmin') ? $user->isHrAdmin() : false;
 
         $hasModulePermission = match ($module) {

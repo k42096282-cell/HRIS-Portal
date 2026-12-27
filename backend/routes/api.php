@@ -255,6 +255,8 @@ Route::prefix('v1')->group(function () {
         // Phase 4 Module Routes
         Route::prefix('assets')->group(function () {
             Route::get('/', [AssetController::class, 'index']);
+            Route::post('/', [AssetController::class, 'store']);
+            Route::patch('{asset}', [AssetController::class, 'update']);
             Route::post('{asset}/assign', [AssetController::class, 'assign'])->middleware('permission:assets.manage|assets.assign');
         });
 
@@ -308,6 +310,9 @@ Route::prefix('v1')->group(function () {
             Route::get('admin/settings', [KudosController::class, 'getAdminSettings'])->middleware('permission:rbac.manage');
             Route::post('admin/settings', [KudosController::class, 'updateAdminSettings'])->middleware('permission:rbac.manage');
             Route::post('admin/convert-engagement', [KudosController::class, 'convertMonthlyEngagement'])->middleware('permission:rbac.manage');
+            Route::get('admin/overview', [KudosController::class, 'adminOverview'])->middleware('permission:rbac.manage');
+            Route::patch('admin/users/{user}/points', [KudosController::class, 'updateUserPoints'])->middleware('permission:rbac.manage');
+            Route::patch('admin/posts/{kudo}', [KudosController::class, 'updatePost'])->middleware('permission:rbac.manage');
         });
 
         Route::prefix('ai')->group(function () {

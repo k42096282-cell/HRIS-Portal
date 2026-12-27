@@ -173,15 +173,12 @@ const essMenuGroup = computed(() => ({
   ]
 }))
 
-// Tier 2: Operations & HR Management Tier
+// Tier 2: Operations & HR Management Tier (unique operational modules not already in ESS)
 const operationsMenuItems = [
-  { route: '/leaves', label: t('nav.approvalsHub'), icon: CheckSquare, permissions: ['leaves.approve', 'advances.approve'] },
-  { route: '/overtime', label: t('nav.overtime'), icon: Clock, permissions: ['attendance.manage', 'leaves.approve', 'payroll.process'] },
   { route: '/payroll', label: t('nav.payrollProcess'), icon: FileText, permissions: ['payroll.process'] },
   { route: '/recruitment', label: t('nav.atsRecruitment'), icon: Handshake, permissions: ['ats.manage'] },
   { route: '/documents', label: t('nav.documentsQr'), icon: QrCode, permissions: ['documents.approve'] },
   { route: '/assets', label: t('nav.assetAssignment'), icon: MonitorCheck, permissions: ['assets.manage'] },
-  { route: '/announcements', label: t('nav.policyPublishing'), icon: Megaphone, permissions: ['announcements.manage'] },
   { route: '/tickets', label: t('nav.helpdeskManage'), icon: HelpCircle, permissions: ['tickets.manage'] },
 ]
 
@@ -195,7 +192,6 @@ const superAdminMenuGroup = computed(() => ({
     { route: '/job-titles-registry', label: t('nav.jobTitlesRegistry'), icon: Briefcase },
     { route: '/rbac', label: t('nav.rbacMatrix'), icon: Settings },
     { route: '/admin/kudos', label: t('nav.adminKudos'), icon: Sparkles },
-    { route: '/reports', label: t('nav.reportsHub'), icon: FileBarChart },
     { route: '/audit', label: t('nav.activeSessions'), icon: ShieldAlert },
     { route: '/integrations', label: t('nav.integrationsHub'), icon: Network },
     { route: '/org-chart', label: t('nav.orgChartJdBuilder'), icon: Building2 },

@@ -55,14 +55,23 @@
             class="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-gray-200 focus:ring-2 focus:ring-[#365895] focus:outline-none"
           />
         </div>
-        <button
-          @click="fetchLogs"
-          :disabled="isLoading"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="isLoading ? 'animate-spin' : ''" />
-          Refresh
-        </button>
+        <div class="flex items-center gap-2">
+          <button
+            @click="exportLogsPdf"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
+          >
+            <Download class="w-3.5 h-3.5" />
+            تصدير السجل كـ PDF
+          </button>
+          <button
+            @click="fetchLogs"
+            :disabled="isLoading"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw class="w-3.5 h-3.5" :class="isLoading ? 'animate-spin' : ''" />
+            Refresh
+          </button>
+        </div>
       </div>
 
       <!-- Table -->
@@ -262,7 +271,7 @@ import { ref, computed, onMounted } from 'vue'
 import apiClient from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { ScrollText, ClipboardList, Monitor, Search, RefreshCw, Eye, Wifi, Key, FileCode, X } from 'lucide-vue-next'
+import { ScrollText, ClipboardList, Monitor, Search, RefreshCw, Eye, Wifi, Key, FileCode, X, Download } from 'lucide-vue-next'
 
 const { showSuccess, showError } = useToast()
 const authStore = useAuthStore()
@@ -349,6 +358,35 @@ async function revokeAllForUser(userId) {
     await fetchSessions()
   } catch (e) {
     showError('Failed to revoke sessions.')
+  }
+}
+
+function exportLogsPdf() {
+  const rows = filteredLogs.value.map((log) => {
+    const dt = new Date(log.created_at)
+    const dateStr = dt.toLocaleDateString('en-GB')
+    const timeStr = dt.toLocaleTimeString('en-GB')
+    const userName = log.user?.name || 'System'
+    const userEmail = log.user?.email || 'system@internal'
+    const details = (log.details || '').replace(/</g, '&lt;')
+    const oldVal = log.old_values ? JSON.stringify(log.old_values) : '-'
+    const newVal = log.new_values ? JSON.stringify(log.new_values) : '-'
+    return `<tr>
+      <td>#${log.id}</td>
+      <td>${userName}<br><small>${userEmail}</small></td>
+      <td><strong>${log.event_type || '-'}</strong></td>
+      <td>${dateStr}<br><small>${timeStr}</small></td>
+      <td>${log.ip_address || '-'}</td>
+      <td>${details}<br><small>Old: ${oldVal} | New: ${newVal}</small></td>
+    </tr>`
+  }).join('')
+
+  const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>System Audit Logs</title><style>body{font-family:Arial,sans-serif;padding:20px;font-size:11px;color:#0f172a}h1{color:#365895;margin:0 0 4px}p{margin:0 0 12px;color:#475569}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px;text-align:right;vertical-align:top;word-break:break-word}th{background:#f1f5f9;font-weight:bold}small{color:#64748b}@media print{.no-print{display:none}}</style></head><body><button class="no-print" onclick="window.print()" style="margin-bottom:12px;padding:8px 16px;background:#365895;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold">طباعة / حفظ كـ PDF</button><h1>The Bridge Holding Co. — سجل العمليات الشامل (Audit Logs)</h1><p>تاريخ الاستخراج: ${new Date().toLocaleString('en-GB')} | إجمالي العمليات: ${filteredLogs.value.length}</p><table><thead><tr><th>معرف العملية</th><th>المستخدم</th><th>نوع العملية</th><th>التاريخ والوقت</th><th>IP</th><th>التفاصيل الكاملة</th></tr></thead><tbody>${rows}</tbody></table></body></html>`
+
+  const win = window.open('', '_blank')
+  if (win) {
+    win.document.write(html)
+    win.document.close()
   }
 }
 

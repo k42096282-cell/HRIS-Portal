@@ -322,4 +322,75 @@ class KudosController extends Controller
 
         return response()->json($leaders);
     }
+
+    /**
+     * Super Admin Overview: all users with engagement points & all kudos posts
+     */
+    public function adminOverview(Request $request): JsonResponse
+    {
+        if (!$request->user()->isSuperAdmin()) {
+            abort(403, 'غير مصرح.');
+        }
+
+        $users = User::select('id', 'name', 'employee_id', 'email', 'engagement_points_balance', 'engagement_points_spent_month', 'role_id')
+            ->with('role:id,name,slug')
+            ->orderBy('name')
+            ->get();
+
+        $posts = Kudos::with([
+            'sender:id,name,employee_id',
+            'receiver:id,name,employee_id',
+        ])->latest()->take(200)->get();
+
+        return response()->json([
+            'users' => $users,
+            'posts' => $posts,
+        ]);
+    }
+
+    /**
+     * Super Admin: update individual employee engagement points balance
+     */
+    public function updateUserPoints(Request $request, User $user): JsonResponse
+    {
+        if (!$request->user()->isSuperAdmin()) {
+            abort(403, 'غير مصرح.');
+        }
+
+        $validated = $request->validate([
+            'engagement_points_balance' => 'required|integer|min:0',
+        ]);
+
+        $user->update([
+            'engagement_points_balance' => $validated['engagement_points_balance'],
+        ]);
+
+        return response()->json([
+            'message' => "تم تحديث رصيد نقاط الموظف {$user->name} بنجاح.",
+            'user' => $user->only(['id', 'name', 'engagement_points_balance']),
+        ]);
+    }
+
+    /**
+     * Super Admin: edit any kudos post
+     */
+    public function updatePost(Request $request, Kudos $kudo): JsonResponse
+    {
+        if (!$request->user()->isSuperAdmin()) {
+            abort(403, 'غير مصرح.');
+        }
+
+        $validated = $request->validate([
+            'category' => 'nullable|string|max:100',
+            'points' => 'nullable|integer|min:0',
+            'message' => 'nullable|string|min:2',
+        ]);
+
+        $kudo->update(array_filter($validated, fn($v) => $v !== null));
+
+        return response()->json([
+            'message' => 'تم تحديث المنشور بنجاح.',
+            'post' => $kudo->load(['sender:id,name,employee_id', 'receiver:id,name,employee_id']),
+        ]);
+    }
 }
