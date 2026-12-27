@@ -1975,7 +1975,7 @@ const fetchDropdownData = async () => {
   }
 }
 
-// Generator helpers
+// Sequential Employee ID generator (non-random)
 const generateEmployeeId = () => {
   let prefix = 'TBH'
   if (addForm.company_id) {
@@ -1984,8 +1984,13 @@ const generateEmployeeId = () => {
       prefix = 'TBL'
     }
   }
-  const randomNum = Math.floor(1000 + Math.random() * 9000)
-  addForm.employee_id = `${prefix}-${randomNum}`
+  const existingNums = (users.value || [])
+    .map(u => String(u.employee_id || ''))
+    .filter(id => id.startsWith(`${prefix}-`))
+    .map(id => parseInt(id.replace(`${prefix}-`, ''), 10))
+    .filter(n => !Number.isNaN(n))
+  const nextNum = existingNums.length ? Math.max(...existingNums) + 1 : 1
+  addForm.employee_id = `${prefix}-${String(nextNum).padStart(4, '0')}`
 }
 
 const generateTempPassword = () => {

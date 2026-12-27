@@ -183,6 +183,27 @@
             <textarea v-model="opForm.description" required rows="3" :placeholder="locale === 'ar' ? 'بيان المشتريات أو مبررات طلب إعادة التمويل / الإغلاق...' : 'Details of expenses or reason...'" class="w-full rounded-xl border border-gray-300 p-3 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"></textarea>
           </div>
 
+          <div v-if="selectedOpType === 'settlement'">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">
+              {{ locale === 'ar' ? 'إرفاق الفواتير والمستندات أو التقاط صورة' : 'Attach Invoices / Take Photo' }}
+            </label>
+            <input
+              type="file"
+              accept="image/*,.pdf"
+              capture="environment"
+              multiple
+              @change="handleInvoiceFiles"
+              class="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2.5 text-xs text-slate-600 file:me-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#365895] file:text-white cursor-pointer"
+            />
+            <p v-if="opForm.files.length" class="text-[11px] text-emerald-700 font-semibold mt-1">
+              {{ locale === 'ar' ? `تم اختيار ${opForm.files.length} ملف/فاتورة` : `${opForm.files.length} file(s) selected` }}
+            </p>
+            <p class="text-[11px] text-slate-500 mt-1">
+              {{ locale === 'ar' ? 'الرصيد المتاح للتسوية:' : 'Available balance:' }}
+              <strong class="font-mono text-emerald-700">{{ Number(selectedCustody?.current_balance || 0).toLocaleString() }} {{ selectedCustody?.currency }}</strong>
+            </p>
+          </div>
+
           <div class="flex items-center justify-end gap-3 pt-3">
             <button type="button" @click="showOpModal = false" class="px-4 py-2 border border-gray-300 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 cursor-pointer">
               {{ $t('common.cancel') }}
@@ -228,8 +249,13 @@ const newForm = reactive({
 
 const opForm = reactive({
   amount: 0,
-  description: ''
+  description: '',
+  files: []
 })
+
+const handleInvoiceFiles = (e) => {
+  opForm.files = Array.from(e.target.files || [])
+}
 
 const statusBadge = (s) => {
   const map = {
@@ -291,6 +317,7 @@ const openOperationModal = (c, type) => {
   selectedOpType.value = type
   opForm.amount = type === 'closure' ? 0 : 1000
   opForm.description = ''
+  opForm.files = []
   showOpModal.value = true
 }
 
@@ -310,12 +337,22 @@ const submitNewCustody = async () => {
 
 const submitOperation = async () => {
   if (!selectedCustody.value) return
+  if (selectedOpType.value === 'settlement' && Number(opForm.amount) > Number(selectedCustody.value.current_balance || 0)) {
+    showError(locale.value === 'ar'
+      ? `مبلغ التسوية يتجاوز الرصيد المتاح (${Number(selectedCustody.value.current_balance || 0).toLocaleString()}).`
+      : `Settlement amount exceeds available balance (${Number(selectedCustody.value.current_balance || 0).toLocaleString()}).`)
+    return
+  }
   submitting.value = true
   try {
-    await apiClient.post(`/custodies/${selectedCustody.value.id}/operations`, {
-      operation_type: selectedOpType.value,
-      amount: opForm.amount,
-      description: opForm.description
+    const formData = new FormData()
+    formData.append('operation_type', selectedOpType.value)
+    formData.append('amount', opForm.amount)
+    formData.append('description', opForm.description)
+    opForm.files.forEach((f) => formData.append('invoices[]', f))
+
+    await apiClient.post(`/custodies/${selectedCustody.value.id}/operations`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
     })
     showSuccess(locale.value === 'ar' ? 'تم تسجيل العملية بنجاح وإحالتها لسلسلة الاعتماد.' : 'Operation submitted successfully.')
     showOpModal.value = false

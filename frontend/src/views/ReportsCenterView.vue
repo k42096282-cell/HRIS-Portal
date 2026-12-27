@@ -41,6 +41,13 @@
             <span>{{ $t('reports.excelFormat') }}</span>
           </button>
           <button
+            @click="exportReport(m.key, 'pdf')"
+            class="w-full py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-800 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+          >
+            <FileBarChart class="w-3.5 h-3.5" />
+            <span>Export PDF Report</span>
+          </button>
+          <button
             @click="exportReport(m.key, 'power_bi_json')"
             class="w-full py-2 px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
           >
@@ -61,7 +68,7 @@ import { useToast } from '@/composables/useToast'
 import { FileBarChart, FileSpreadsheet, Database } from 'lucide-vue-next'
 
 const { t, locale } = useI18n()
-const { showSuccess } = useToast()
+const { showSuccess, showError } = useToast()
 const modules = ref([])
 
 const fetchModules = async () => {
@@ -73,11 +80,32 @@ const fetchModules = async () => {
   }
 }
 
-const exportReport = (moduleKey, format) => {
-  const token = localStorage.getItem('thebridge_token')
-  const url = `${apiClient.defaults.baseURL}/reports/export?module=${moduleKey}&format=${format}`
-  window.open(url, '_blank')
-  showSuccess(t('reports.exportSuccess', { module: moduleKey }))
+const exportReport = async (moduleKey, format) => {
+  try {
+    if (format === 'pdf') {
+      const res = await apiClient.get(`/reports/export?module=${moduleKey}&format=pdf`, { responseType: 'text' })
+      const win = window.open('', '_blank')
+      if (win) {
+        win.document.write(res.data)
+        win.document.close()
+      }
+      showSuccess(t('reports.exportSuccess', { module: moduleKey }))
+      return
+    }
+    const res = await apiClient.get(`/reports/export?module=${moduleKey}&format=${format}`, { responseType: 'blob' })
+    const ext = format === 'power_bi_json' ? 'json' : 'csv'
+    const blobUrl = window.URL.createObjectURL(new Blob([res.data]))
+    const link = document.createElement('a')
+    link.href = blobUrl
+    link.setAttribute('download', `TheBridge_Report_${moduleKey}.${ext}`)
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.URL.revokeObjectURL(blobUrl)
+    showSuccess(t('reports.exportSuccess', { module: moduleKey }))
+  } catch (err) {
+    showError(err.response?.data?.error || 'فشل تصدير التقرير. تأكد من صلاحياتك.')
+  }
 }
 
 onMounted(() => fetchModules())

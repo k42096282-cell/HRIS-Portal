@@ -369,6 +369,56 @@
         </div>
       </div>
     </div>
+
+    <!-- Configure Appraisal Template Modal -->
+    <div v-if="showTemplateModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-gray-200 overflow-hidden">
+        <div class="p-5 bg-gradient-to-r from-[#365895] to-indigo-800 text-white flex justify-between items-center">
+          <div>
+            <h3 class="font-bold text-base">Configure Appraisal Template / إعداد نموذج التقييم</h3>
+            <p class="text-xs text-blue-100 mt-0.5">حدد اسم النموذج، دورة التقييم، ومعايير التقييم مع الأوزان</p>
+          </div>
+          <button @click="showTemplateModal = false" class="text-white/80 hover:text-white cursor-pointer text-xl font-bold">&times;</button>
+        </div>
+
+        <form @submit.prevent="submitTemplateForm" class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">اسم النموذج (Template Title) *</label>
+            <input v-model="templateForm.title" type="text" required placeholder="مثال: نموذج التقييم السنوي 2026" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">دورة التقييم (Cycle Type) *</label>
+            <select v-model="templateForm.cycle_type" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm bg-white">
+              <option value="annual">سنوي (Annual)</option>
+              <option value="semi_annual">نصف سنوي (Semi-Annual)</option>
+              <option value="quarterly">ربع سنوي (Quarterly)</option>
+              <option value="probation">فترة تجربة (Probation)</option>
+            </select>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-gray-700">معايير التقييم (Criteria)</label>
+              <button type="button" @click="addTemplateCriterion" class="text-xs font-bold text-[#365895] hover:underline cursor-pointer">+ إضافة معيار</button>
+            </div>
+            <div v-for="(c, idx) in templateForm.criteria" :key="idx" class="flex items-center gap-2">
+              <input v-model="c.name" type="text" required placeholder="اسم المعيار (مثال: جودة العمل)" class="flex-1 rounded-xl border border-gray-300 px-3 py-1.5 text-xs" />
+              <input v-model.number="c.weight" type="number" min="1" max="100" required class="w-20 rounded-xl border border-gray-300 px-2 py-1.5 text-xs text-center" />
+              <span class="text-xs text-gray-400">%</span>
+              <button v-if="templateForm.criteria.length > 1" type="button" @click="templateForm.criteria.splice(idx, 1)" class="text-rose-500 hover:text-rose-700 text-xs font-bold cursor-pointer">&times;</button>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-gray-100 flex justify-end gap-2">
+            <button type="button" @click="showTemplateModal = false" class="px-4 py-2 rounded-xl border border-gray-300 text-gray-700 text-xs font-bold cursor-pointer">إلغاء</button>
+            <button type="submit" :disabled="submitting" class="px-5 py-2 rounded-xl bg-[#365895] hover:bg-blue-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50">
+              {{ submitting ? 'جاري الحفظ...' : 'حفظ النموذج' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -538,6 +588,38 @@ const submitHrFinalCalibration = async () => {
     fetchEvaluations()
   } catch (err) {
     showError(err.response?.data?.message || 'فشل اعتماد التقييم النهائي.')
+  } finally {
+    submitting.value = false
+  }
+}
+
+const templateForm = reactive({
+  title: '',
+  cycle_type: 'annual',
+  criteria: [
+    { name: 'جودة ودقة العمل', weight: 40 },
+    { name: 'الالتزام والانضباط', weight: 30 },
+    { name: 'العمل الجماعي والتواصل', weight: 30 },
+  ],
+})
+
+const addTemplateCriterion = () => {
+  templateForm.criteria.push({ name: '', weight: 10 })
+}
+
+const submitTemplateForm = async () => {
+  submitting.value = true
+  try {
+    await apiClient.post('/performance/templates', {
+      title: templateForm.title,
+      cycle_type: templateForm.cycle_type,
+      criteria_json: templateForm.criteria,
+    })
+    showSuccess('تم إنشاء نموذج معايير التقييم بنجاح.')
+    showTemplateModal.value = false
+    templateForm.title = ''
+  } catch (err) {
+    showError(err.response?.data?.message || 'فشل حفظ نموذج التقييم.')
   } finally {
     submitting.value = false
   }

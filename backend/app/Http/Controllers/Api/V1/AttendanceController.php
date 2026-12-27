@@ -64,6 +64,36 @@ class AttendanceController extends Controller
 
         $targetUser = \App\Models\User::findOrFail($validated['user_id']);
 
+        $existing = Attendance::where('user_id', $targetUser->id)
+            ->where('date', $validated['date'])
+            ->first();
+
+        $oldValues = $existing ? $existing->only(['clock_in', 'clock_out', 'status', 'delay_minutes', 'work_hours', 'notes']) : null;
+
+        // Recalculate work hours & delay minutes from clock_in/clock_out when provided
+        $workHours = $validated['work_hours'] ?? null;
+        $delayMinutes = $validated['delay_minutes'] ?? null;
+        if (!empty($validated['clock_in']) && !empty($validated['clock_out']) && $workHours === null) {
+            try {
+                $in = \Carbon\Carbon::parse($validated['date'] . ' ' . $validated['clock_in']);
+                $out = \Carbon\Carbon::parse($validated['date'] . ' ' . $validated['clock_out']);
+                if ($out->greaterThan($in)) {
+                    $workHours = round($in->diffInMinutes($out) / 60, 2);
+                }
+            } catch (\Throwable $e) {
+                // Keep fallback
+            }
+        }
+        if (!empty($validated['clock_in']) && $delayMinutes === null) {
+            try {
+                $shiftStart = \Carbon\Carbon::parse($validated['date'] . ' 09:00:00');
+                $in = \Carbon\Carbon::parse($validated['date'] . ' ' . $validated['clock_in']);
+                $delayMinutes = $in->greaterThan($shiftStart) ? (int)$shiftStart->diffInMinutes($in) : 0;
+            } catch (\Throwable $e) {
+                $delayMinutes = 0;
+            }
+        }
+
         $attendance = Attendance::updateOrCreate(
             [
                 'user_id' => $targetUser->id,
@@ -73,16 +103,22 @@ class AttendanceController extends Controller
                 'clock_in' => $validated['clock_in'] ?? null,
                 'clock_out' => $validated['clock_out'] ?? null,
                 'status' => $validated['status'],
-                'delay_minutes' => $validated['delay_minutes'] ?? 0,
-                'work_hours' => $validated['work_hours'] ?? ($validated['status'] === 'present' ? 8.0 : 0.0),
+                'delay_minutes' => $delayMinutes ?? 0,
+                'work_hours' => $workHours ?? ($validated['status'] === 'present' ? 8.0 : 0.0),
                 'notes' => $validated['notes'] ?? 'تعديل يدوي من الموارد البشرية',
             ]
         );
 
+        $newValues = $attendance->only(['clock_in', 'clock_out', 'status', 'delay_minutes', 'work_hours', 'notes']);
+
         $this->auditLogger->log(
             eventType: 'ATTENDANCE_OVERRIDDEN',
             user: $user,
-            details: "Manual attendance entry for {$targetUser->name} on {$validated['date']}."
+            details: "Manual attendance entry for {$targetUser->name} on {$validated['date']}.",
+            auditableType: Attendance::class,
+            auditableId: $attendance->id,
+            oldValues: $oldValues,
+            newValues: $newValues
         );
 
         return response()->json([

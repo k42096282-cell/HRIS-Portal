@@ -119,7 +119,30 @@ class FinancialCustodyController extends Controller
             'new_limit' => 'nullable|numeric|min:0',
             'description' => 'required|string',
             'invoices_json' => 'nullable|array',
+            'invoices' => 'nullable|array',
+            'invoices.*' => 'file|mimes:jpg,jpeg,png,pdf,webp|max:10240',
         ]);
+
+        // Prevent settlement amount from exceeding available custody balance
+        if ($validated['operation_type'] === 'settlement' && (float)$validated['amount'] > (float)$custody->current_balance) {
+            return response()->json([
+                'message' => "مبلغ التسوية ({$validated['amount']}) يتجاوز الرصيد المتاح في العهدة ({$custody->current_balance}).",
+            ], 422);
+        }
+
+        $uploadedInvoices = $validated['invoices_json'] ?? [];
+        if ($request->hasFile('invoices')) {
+            foreach ($request->file('invoices') as $file) {
+                $path = $file->store('custody_invoices', 'public');
+                $uploadedInvoices[] = [
+                    'name' => $file->getClientOriginalName(),
+                    'path' => $path,
+                    'url' => '/storage/' . $path,
+                    'uploaded_at' => now()->toIso8601String(),
+                    'uploaded_by' => $user->id,
+                ];
+            }
+        }
 
         $opNumber = 'COP-' . date('Y') . '-' . str_pad((string)random_int(1000, 9999), 4, '0', STR_PAD_LEFT);
 
@@ -131,7 +154,7 @@ class FinancialCustodyController extends Controller
             'amount' => $validated['amount'],
             'new_limit' => $validated['new_limit'] ?? null,
             'description' => $validated['description'],
-            'invoices_json' => $validated['invoices_json'] ?? [],
+            'invoices_json' => $uploadedInvoices,
             'status' => 'pending_manager',
             'manager_id' => $user->direct_manager_id,
         ]);

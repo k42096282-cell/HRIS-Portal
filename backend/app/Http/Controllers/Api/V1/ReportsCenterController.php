@@ -46,19 +46,23 @@ class ReportsCenterController extends Controller
         $module = $request->input('module', 'users');
         $format = $request->input('format', 'excel'); // excel, pdf, power_bi_json
 
-        // Enforce Granular RBAC permissions per module:
-        // A user can export reports for a module if they have manager/approver/finance rights for it, or are Super Admin
-        $isSuperAdmin = $user && ($user->is_super_admin || $user->hasRole('super_admin'));
-        
+        // Enforce Granular RBAC permissions per module
+        if (!$user) {
+            return response()->json(['error' => 'Unauthenticated.'], 401);
+        }
+
+        $isSuperAdmin = method_exists($user, 'isSuperAdmin') ? $user->isSuperAdmin() : false;
+        $isHrAdmin = method_exists($user, 'isHrAdmin') ? $user->isHrAdmin() : false;
+
         $hasModulePermission = match ($module) {
-            'leaves' => $isSuperAdmin || $user->hasPermission('leaves.approve') || $user->hasPermission('leaves.view_all'),
-            'attendance' => $isSuperAdmin || $user->hasPermission('attendance.manage') || $user->hasPermission('attendance.view_all'),
-            'payroll' => $isSuperAdmin || $user->hasPermission('payroll.process') || $user->hasPermission('payroll.view_all'),
-            'advances' => $isSuperAdmin || $user->hasPermission('advances.approve') || $user->hasRole('finance_manager'),
-            'custodies' => $isSuperAdmin || $user->hasPermission('advances.approve') || $user->hasRole('finance_manager') || $user->hasRole('accountant'),
-            'travel' => $isSuperAdmin || $user->hasPermission('advances.approve') || $user->hasRole('finance_manager') || $user->hasRole('hr_admin'),
+            'leaves' => $isSuperAdmin || $isHrAdmin || $user->hasPermission('leaves.approve') || $user->hasPermission('leaves.view_all'),
+            'attendance' => $isSuperAdmin || $isHrAdmin || $user->hasPermission('attendance.manage') || $user->hasPermission('attendance.view_all'),
+            'payroll' => $isSuperAdmin || $isHrAdmin || $user->hasPermission('payroll.process') || $user->hasPermission('payroll.view_all'),
+            'advances' => $isSuperAdmin || $isHrAdmin || $user->hasPermission('advances.approve'),
+            'custodies' => $isSuperAdmin || $isHrAdmin || $user->hasPermission('advances.approve') || $user->hasPermission('finance.custody_manage'),
+            'travel' => $isSuperAdmin || $isHrAdmin || $user->hasPermission('advances.approve'),
             'audit' => $isSuperAdmin || $user->hasPermission('audit_logs.view'),
-            default => $isSuperAdmin || $user->hasPermission('users.manage') || $user->hasRole('hr_admin'),
+            default => $isSuperAdmin || $isHrAdmin || $user->hasPermission('users.manage'),
         };
 
         if (!$hasModulePermission) {
@@ -87,6 +91,28 @@ class ReportsCenterController extends Controller
                 'record_count' => $data->count(),
                 'records' => $data,
             ]);
+        }
+
+        if ($format === 'pdf') {
+            $title = strtoupper($module) . ' REPORT';
+            $rowsHtml = '';
+            $headersHtml = '';
+            if ($data->isNotEmpty()) {
+                $keys = array_keys($data->first()->toArray());
+                foreach ($keys as $k) {
+                    $headersHtml .= '<th>' . htmlspecialchars((string)$k) . '</th>';
+                }
+                foreach ($data as $item) {
+                    $rowsHtml .= '<tr>';
+                    foreach ($item->toArray() as $val) {
+                        $cell = is_array($val) ? json_encode($val, JSON_UNESCAPED_UNICODE) : (string)$val;
+                        $rowsHtml .= '<td>' . htmlspecialchars($cell) . '</td>';
+                    }
+                    $rowsHtml .= '</tr>';
+                }
+            }
+            $html = "<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='utf-8'><title>{$title}</title><style>body{font-family:Arial,sans-serif;padding:20px;font-size:11px}h1{color:#365895;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:6px;text-align:right;word-break:break-word}th{background:#f1f5f9;color:#0f172a}@media print{.no-print{display:none}}</style></head><body><button class='no-print' onclick='window.print()' style='margin-bottom:10px;padding:6px 14px;background:#365895;color:#fff;border:none;border-radius:6px;cursor:pointer'>Print / Save as PDF</button><h1>The Bridge Holding Co. — {$title}</h1><p>Generated: " . now()->format('Y-m-d H:i') . " | Records: {$data->count()}</p><table><thead><tr>{$headersHtml}</tr></thead><tbody>{$rowsHtml}</tbody></table></body></html>";
+            return response($html, 200)->header('Content-Type', 'text/html; charset=UTF-8');
         }
 
         // Return CSV for Excel / Power BI ingestion
