@@ -20,7 +20,7 @@ class StoreUserAction
         $role = \App\Models\Role::find($data['role_id']);
         
         $individualPerms = $data['individual_permissions_json'] ?? [];
-        if ($role && !in_array($role->slug, ['super-admin', 'hr-admin'])) {
+        if ($role && $role->slug !== 'super-admin') {
             $individualPerms = array_unique(array_merge($individualPerms, \Database\Seeders\DatabaseSeeder::UNIVERSAL_EMPLOYEE_PERMISSIONS));
         }
         

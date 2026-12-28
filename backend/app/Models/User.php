@@ -158,7 +158,7 @@ class User extends Authenticatable
 
     public function isHrAdmin(): bool
     {
-        return $this->isSuperAdmin() || $this->role?->slug === 'hr-admin' || ($this->role && $this->role->hasPermission('hr.manage'));
+        return $this->isSuperAdmin() || $this->hasPermission('hr.manage');
     }
 
     public function hasPermission(string $permission): bool

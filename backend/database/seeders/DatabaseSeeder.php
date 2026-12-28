@@ -78,65 +78,16 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        $hrAdminRole = Role::updateOrCreate(
-            ['slug' => 'hr-admin'],
-            [
-                'name' => 'HR Administrator',
-                'permissions_json' => array_values(array_unique(array_merge(self::UNIVERSAL_EMPLOYEE_PERMISSIONS, [
-                    'hr.manage',
-                    'org_chart.view',
-                    'org_chart.manage',
-                    'job_descriptions.view_all',
-                    'job_descriptions.manage',
-                    'users.manage',
-                    'leaves.view_all',
-                    'leaves.create',
-                    'leaves.approve',
-                    'leaves.delete',
-                    'advances.view_all',
-                    'advances.create',
-                    'advances.approve',
-                    'advances.delete',
-                    'payroll.view_all',
-                    'payroll.process',
-                    'payroll.run',
-                    'payroll.edit',
-                    'payroll.delete',
-                    'attendance.view_all',
-                    'attendance.manage',
-                    'performance.view_all',
-                    'announcements.manage',
-                    'announcements.publish',
-                    'announcements.edit',
-                    'announcements.delete',
-                    'ats.manage',
-                    'ats.view_all',
-                    'ats.create',
-                    'ats.edit',
-                    'ats.convert',
-                    'ats.delete',
-                    'assets.manage',
-                    'assets.view_all',
-                    'assets.assign',
-                    'assets.delete',
-                    'documents.view_all',
-                    'documents.approve',
-                    'documents.delete',
-                    'analytics.view',
-                    'tickets.manage',
-                    'tickets.reply',
-                    'tickets.resolve',
-                ]))),
-            ]
-        );
-
         $employeeRole = Role::updateOrCreate(
             ['slug' => 'employee'],
             [
-                'name' => 'Regular Employee',
+                'name' => 'Employee',
                 'permissions_json' => self::UNIVERSAL_EMPLOYEE_PERMISSIONS,
             ]
         );
+
+        // Remove legacy standalone hr-admin role (only super-admin and employee exist)
+        Role::where('slug', 'hr-admin')->delete();
 
         // 3. Departments
         $deptExecutive = Department::firstOrCreate(
@@ -238,7 +189,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 7. Demo Accounts: HR Admin & Regular Employee
+        // 7. Demo Accounts: Employee with delegated HR permissions & Regular Employee
         User::updateOrCreate(
             ['employee_id' => 'TBH-0100'],
             [
@@ -247,7 +198,52 @@ class DatabaseSeeder extends Seeder
                 'password' => Hash::make('Secret123!'),
                 'company_id' => $parentCompany->id,
                 'position_id' => $posHrSpecialist->id,
-                'role_id' => $hrAdminRole->id,
+                'role_id' => $employeeRole->id,
+                'individual_permissions_json' => array_values(array_unique(array_merge(self::UNIVERSAL_EMPLOYEE_PERMISSIONS, [
+                    'hr.manage',
+                    'org_chart.view',
+                    'org_chart.manage',
+                    'job_descriptions.view_all',
+                    'job_descriptions.manage',
+                    'users.manage',
+                    'leaves.view_all',
+                    'leaves.create',
+                    'leaves.approve',
+                    'leaves.delete',
+                    'advances.view_all',
+                    'advances.create',
+                    'advances.approve',
+                    'advances.delete',
+                    'payroll.view_all',
+                    'payroll.process',
+                    'payroll.run',
+                    'payroll.edit',
+                    'payroll.delete',
+                    'attendance.view_all',
+                    'attendance.manage',
+                    'performance.view_all',
+                    'announcements.manage',
+                    'announcements.publish',
+                    'announcements.edit',
+                    'announcements.delete',
+                    'ats.manage',
+                    'ats.view_all',
+                    'ats.create',
+                    'ats.edit',
+                    'ats.convert',
+                    'ats.delete',
+                    'assets.manage',
+                    'assets.view_all',
+                    'assets.assign',
+                    'assets.delete',
+                    'documents.view_all',
+                    'documents.approve',
+                    'documents.delete',
+                    'analytics.view',
+                    'tickets.manage',
+                    'tickets.reply',
+                    'tickets.resolve',
+                ]))),
                 'phone' => '+966500000002',
                 'address' => 'Riyadh, Kingdom of Saudi Arabia',
                 'currency' => 'USD',
