@@ -95,8 +95,16 @@ class KudosController extends Controller
         $categories = KudosSetting::getVal('post_categories', []);
         $catMeta = $categories[$validated['category']] ?? null;
 
-        // Check permission if category is restricted to specific roles
-        if ($catMeta && !empty($catMeta['allowed_roles']) && !in_array('all', $catMeta['allowed_roles'])) {
+        // Per-user category restriction (controlled by Super Admin)
+        $userAllowedMap = KudosSetting::getVal('user_allowed_categories', []);
+        if (!$user->isSuperAdmin() && array_key_exists((string) $user->id, $userAllowedMap)) {
+            $allowedForUser = $userAllowedMap[(string) $user->id] ?? [];
+            if (!in_array($validated['category'], $allowedForUser)) {
+                return response()->json([
+                    'message' => 'ليس لديك صلاحية لنشر هذه الفئة من التقدير.',
+                ], 403);
+            }
+        } elseif ($catMeta && !empty($catMeta['allowed_roles']) && !in_array('all', $catMeta['allowed_roles'])) {
             $userRoleSlug = $user->role?->slug ?? 'employee';
             if (!$user->isSuperAdmin() && !in_array($userRoleSlug, $catMeta['allowed_roles'])) {
                 return response()->json([
@@ -332,10 +340,15 @@ class KudosController extends Controller
             abort(403, 'غير مصرح.');
         }
 
+        $userAllowedMap = KudosSetting::getVal('user_allowed_categories', []);
         $users = User::select('id', 'name', 'employee_id', 'email', 'engagement_points_balance', 'engagement_points_spent_month', 'role_id')
             ->with('role:id,name,slug')
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->map(function ($u) use ($userAllowedMap) {
+                $u->allowed_categories = $userAllowedMap[(string) $u->id] ?? null;
+                return $u;
+            });
 
         $posts = Kudos::with([
             'sender:id,name,employee_id',
@@ -359,14 +372,26 @@ class KudosController extends Controller
 
         $validated = $request->validate([
             'engagement_points_balance' => 'required|integer|min:0',
+            'allowed_categories' => 'nullable|array',
+            'allowed_categories.*' => 'string',
         ]);
 
         $user->update([
             'engagement_points_balance' => $validated['engagement_points_balance'],
         ]);
 
+        if (array_key_exists('allowed_categories', $validated)) {
+            $map = KudosSetting::getVal('user_allowed_categories', []);
+            if ($validated['allowed_categories'] === null) {
+                unset($map[(string) $user->id]);
+            } else {
+                $map[(string) $user->id] = array_values(array_unique($validated['allowed_categories']));
+            }
+            KudosSetting::setVal('user_allowed_categories', $map);
+        }
+
         return response()->json([
-            'message' => "تم تحديث رصيد نقاط الموظف {$user->name} بنجاح.",
+            'message' => "تم تحديث رصيد النقاط والفئات المسموحة للموظف {$user->name} بنجاح.",
             'user' => $user->only(['id', 'name', 'engagement_points_balance']),
         ]);
     }

@@ -100,22 +100,6 @@
           </div>
         </form>
 
-        <!-- Official Command Center Credentials -->
-        <div class="mt-6 pt-6 border-t border-gray-100">
-          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Command Center Credentials:</p>
-          <div class="space-y-1 text-xs text-gray-600">
-            <div @click="fillCreds('super@thebridgeco.com', 'TheBridgeCo.1122')" class="cursor-pointer hover:text-[#365895] hover:underline p-1.5 rounded-lg bg-blue-50/50 border border-blue-100">
-              👑 <strong>Master Super Admin</strong>: super@thebridgeco.com / TheBridgeCo.1122
-            </div>
-            <div @click="fillCreds('sarah.hr@thebridgeholding.com', 'Secret123!')" class="cursor-pointer hover:text-[#365895] hover:underline p-1">
-              • <strong>HR Admin</strong>: sarah.hr@thebridgeholding.com (TBH-0100)
-            </div>
-            <div @click="fillCreds('TBL-0205', 'Secret123!')" class="cursor-pointer hover:text-[#365895] hover:underline p-1">
-              • <strong>Employee (SYP)</strong>: TBL-0205 / Secret123!
-            </div>
-          </div>
-        </div>
-
       </div>
     </div>
 

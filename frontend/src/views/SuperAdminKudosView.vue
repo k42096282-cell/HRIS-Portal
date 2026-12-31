@@ -134,7 +134,7 @@
     <!-- Individual Employee Points Control -->
     <div class="bg-white rounded-3xl border border-slate-200/80 p-6 space-y-4 shadow-xs">
       <h3 class="font-bold text-sm text-slate-900 pb-2 border-b border-slate-100">
-        التحكم برصيد النقاط الممنوحة لكل موظف
+        التحكم برصيد النقاط والفئات المسموحة لكل موظف على حدة
       </h3>
       <div class="overflow-x-auto">
         <table class="w-full text-xs text-start">
@@ -142,18 +142,35 @@
             <tr>
               <th class="p-2.5 text-start">الموظف</th>
               <th class="p-2.5 text-start">الرقم الوظيفي</th>
-              <th class="p-2.5 text-start">الدور</th>
-              <th class="p-2.5 text-start">رصيد النقاط الحالي</th>
+              <th class="p-2.5 text-start">رصيد النقاط</th>
+              <th class="p-2.5 text-start">الفئات المسموحة لهذا الموظف</th>
               <th class="p-2.5 text-end">حفظ</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr v-for="u in users" :key="u.id">
-              <td class="p-2.5 font-bold text-slate-800">{{ u.name }}</td>
-              <td class="p-2.5 font-mono text-slate-500">{{ u.employee_id }}</td>
-              <td class="p-2.5 text-slate-500">{{ u.role?.name || '-' }}</td>
+              <td class="p-2.5 font-bold text-slate-800 whitespace-nowrap">{{ u.name }}</td>
+              <td class="p-2.5 font-mono text-slate-500 whitespace-nowrap">{{ u.employee_id }}</td>
               <td class="p-2.5">
                 <input v-model.number="u.engagement_points_balance" type="number" min="0" class="w-24 px-2 py-1 rounded-lg border border-slate-300 font-mono" />
+              </td>
+              <td class="p-2.5">
+                <div class="flex flex-wrap gap-1.5">
+                  <label
+                    v-for="(cat, catKey) in settings.post_categories"
+                    :key="catKey"
+                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] cursor-pointer"
+                    :class="(u.allowed_categories || []).includes(catKey) ? 'bg-indigo-50 border-indigo-300 text-indigo-800 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600'"
+                  >
+                    <input
+                      type="checkbox"
+                      :checked="(u.allowed_categories || []).includes(catKey)"
+                      @change="toggleUserCategory(u, catKey)"
+                      class="rounded border-slate-300"
+                    />
+                    <span>{{ cat.name_ar || catKey }}</span>
+                  </label>
+                </div>
               </td>
               <td class="p-2.5 text-end">
                 <button @click="saveUserPoints(u)" class="px-3 py-1 bg-[#365895] hover:bg-blue-800 text-white rounded-lg font-bold cursor-pointer">حفظ</button>
@@ -251,14 +268,27 @@ const fetchSettings = async () => {
   }
 }
 
+const toggleUserCategory = (u, catKey) => {
+  if (!Array.isArray(u.allowed_categories)) {
+    u.allowed_categories = []
+  }
+  const idx = u.allowed_categories.indexOf(catKey)
+  if (idx >= 0) {
+    u.allowed_categories.splice(idx, 1)
+  } else {
+    u.allowed_categories.push(catKey)
+  }
+}
+
 const saveUserPoints = async (u) => {
   try {
     await apiClient.patch(`/kudos/admin/users/${u.id}/points`, {
       engagement_points_balance: u.engagement_points_balance,
+      allowed_categories: Array.isArray(u.allowed_categories) ? u.allowed_categories : [],
     })
-    showSuccess(`تم تحديث رصيد نقاط ${u.name} بنجاح!`)
+    showSuccess(`تم تحديث رصيد النقاط والفئات المسموحة للموظف ${u.name} بنجاح!`)
   } catch (err) {
-    showError('فشل تحديث رصيد الموظف.')
+    showError('فشل تحديث بيانات الموظف.')
   }
 }
 
