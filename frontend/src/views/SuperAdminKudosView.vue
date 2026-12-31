@@ -88,7 +88,7 @@
               <input v-model.number="cat.points" type="number" min="0" placeholder="النقاط" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono" />
             </div>
             <div>
-              <label class="text-[10px] text-slate-500 font-bold">الأدوار المسموح لها بالنشر (مفصولة بفاصلة: employee, hr-admin, all)</label>
+              <label class="text-[10px] text-slate-500 font-bold">الأدوار المسموح لها بالنشر (مفصولة بفاصلة: employee, all)</label>
               <input
                 :value="(cat.allowed_roles || []).join(', ')"
                 @input="cat.allowed_roles = $event.target.value.split(',').map(s => s.trim()).filter(Boolean)"
@@ -288,7 +288,7 @@ const deletePost = async (id) => {
 
 const addCategory = () => {
   const key = `cat_${Date.now().toString().slice(-4)}`
-  settings.post_categories[key] = { name_ar: 'فئة جديدة', name_en: 'New Category', points: 10, allowed_roles: ['employee', 'hr-admin'] }
+  settings.post_categories[key] = { name_ar: 'فئة جديدة', name_en: 'New Category', points: 10, allowed_roles: ['employee'] }
 }
 
 const removeCategory = (key) => {

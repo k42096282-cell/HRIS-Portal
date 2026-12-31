@@ -1,24 +1,32 @@
 {
+  "id": "/",
   "name": "The Bridge HRIS Portal",
   "short_name": "TheBridge",
   "description": "The Bridge Holding Co. - Enterprise HR & Governance Portal",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#F8FAFC",
   "theme_color": "#365895",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/the-bridge-logo.svg",
+      "src": "/pwa-192x192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "/the-bridge-logo.svg",
+      "src": "/pwa-512x512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

@@ -11,9 +11,8 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthenticated = computed(() => !!token.value && !!user.value)
   const isSuperAdmin = computed(() => user.value?.email === 'super@thebridgeco.com' || user.value?.role?.slug === 'super-admin' || user.value?.role?.permissions_json?.includes('*'))
-  const isHrAdmin = computed(() => isSuperAdmin.value || user.value?.role?.slug === 'hr-admin' || user.value?.role?.permissions_json?.includes('hr.manage'))
-
   const allPermissions = computed(() => user.value?.all_permissions ?? [])
+  const isHrAdmin = computed(() => isSuperAdmin.value || allPermissions.value.includes('hr.manage'))
   const currency = computed(() => user.value?.currency ?? 'USD')
   const currencySymbol = computed(() => '')
 
