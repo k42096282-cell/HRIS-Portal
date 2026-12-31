@@ -194,6 +194,7 @@ const superAdminMenuGroup = computed(() => ({
     { route: '/admin/kudos', label: t('nav.adminKudos'), icon: Sparkles },
     { route: '/audit', label: t('nav.activeSessions'), icon: ShieldAlert },
     { route: '/integrations', label: t('nav.integrationsHub'), icon: Network },
+    { route: '/admin/biometric-devices', label: 'أجهزة البصامة (SN)', icon: ShieldAlert },
     { route: '/org-chart', label: t('nav.orgChartJdBuilder'), icon: Building2 },
   ]
 }))

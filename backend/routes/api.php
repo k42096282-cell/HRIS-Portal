@@ -33,6 +33,7 @@ use App\Http\Controllers\ExecutiveAnalyticsController;
 use App\Http\Controllers\RoleRbacController;
 use App\Http\Controllers\Api\V1\IntegrationController;
 use App\Http\Controllers\Api\V1\BiometricWebhookController;
+use App\Http\Controllers\Api\V1\BiometricDeviceController;
 use App\Http\Controllers\Api\V1\SessionManagementController;
 
 use App\Http\Controllers\Api\V1\EmployeeDossierController;
@@ -327,6 +328,14 @@ Route::prefix('v1')->group(function () {
                 Route::delete('knowledge/{doc}', [AiKnowledgeAdminController::class, 'destroy']);
                 Route::get('conversations', [AiKnowledgeAdminController::class, 'conversations']);
             });
+        });
+
+        // Super Admin Biometric Devices Whitelist (ZKTeco ADMS Serial Numbers)
+        Route::prefix('admin/biometric-devices')->middleware('super_admin')->group(function () {
+            Route::get('/', [BiometricDeviceController::class, 'index']);
+            Route::post('/', [BiometricDeviceController::class, 'store']);
+            Route::patch('{biometricDevice}', [BiometricDeviceController::class, 'update']);
+            Route::delete('{biometricDevice}', [BiometricDeviceController::class, 'destroy']);
         });
 
         Route::prefix('analytics')->group(function () {

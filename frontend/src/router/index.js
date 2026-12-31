@@ -248,6 +248,12 @@ const routes = [
         component: () => import('@/views/SuperAdminKudosView.vue'),
         meta: { requiresAuth: true, permission: 'rbac.manage' }
       },
+      {
+        path: 'admin/biometric-devices',
+        name: 'BiometricDevices',
+        component: () => import('@/views/BiometricDevicesView.vue'),
+        meta: { requiresAuth: true, requiresSuperAdmin: true }
+      },
     ]
   },
   {
